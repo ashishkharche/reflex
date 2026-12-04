@@ -208,5 +208,54 @@ class MainThread(unittest.TestCase):
         self.assertEqual(replies[1]["node"]["state"], {"main": True})
 
 
+class VacuousGuards(unittest.TestCase):
+    def test_non_object_json_reply_fails(self):
+        for payload in ("null", "[]", "123", "true"):
+            with self.subTest(payload=payload), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / "host.py").write_text(
+                    "import json, sys\n"
+                    "for line in sys.stdin:\n"
+                    "    if json.loads(line).get('op') == 'hello':\n"
+                    "        print(json.dumps({'ok': True, 'protocol': 1, 'sample': 'bad'}), flush=True)\n"
+                    "    else:\n"
+                    f"        print({payload!r}, flush=True)\n")
+                (root / "j.json").write_text(json.dumps({"name": "bad", "steps": [{"ls": True, "expect": {"ok": True}}]}))
+                (root / "reflex.json").write_text(json.dumps({
+                    "sample": "bad", "protocol": 1, "root": ".", "defaultFixture": "default",
+                    "platforms": {"py": {"command": [sys.executable, "{root}/host.py"]}}, "journeys": ["j.json"]}))
+                run = subprocess.run([sys.executable, str(Path(rr.__file__)), str(root / "reflex.json"), "--no-guard", "--allow-unguarded"],
+                                     capture_output=True, text=True, timeout=60)
+                self.assertEqual(run.returncode, 1)
+                self.assertIn("response is not an object", run.stdout)
+                self.assertIn("RESULT FAIL", run.stdout)
+
+    def test_empty_journeys_and_zero_repeat_fail(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "host.py").write_text("import sys\n")
+            (root / "reflex.json").write_text(json.dumps({
+                "sample": "empty", "protocol": 1, "root": ".", "defaultFixture": "default",
+                "platforms": {"py": {"command": [sys.executable, "{root}/host.py"]}}, "journeys": ["missing/*.json"]}))
+            empty = subprocess.run([sys.executable, str(Path(rr.__file__)), str(root / "reflex.json"), "--no-guard", "--allow-unguarded"],
+                                   capture_output=True, text=True, timeout=60)
+            self.assertEqual(empty.returncode, 2)
+            self.assertIn("no journeys matched", empty.stdout)
+
+            (root / "j.json").write_text(json.dumps({"name": "empty-steps", "steps": []}))
+            (root / "reflex.json").write_text(json.dumps({
+                "sample": "empty", "protocol": 1, "root": ".", "defaultFixture": "default",
+                "platforms": {"py": {"command": [sys.executable, "{root}/host.py"]}}, "journeys": ["j.json"]}))
+            no_steps = subprocess.run([sys.executable, str(Path(rr.__file__)), str(root / "reflex.json"), "--no-guard", "--allow-unguarded"],
+                                      capture_output=True, text=True, timeout=60)
+            self.assertEqual(no_steps.returncode, 2)
+            self.assertIn("journey has no steps", no_steps.stdout)
+
+            zero_repeat = subprocess.run([sys.executable, str(Path(rr.__file__)), str(root / "reflex.json"), "--repeat", "0"],
+                                         capture_output=True, text=True, timeout=60)
+            self.assertEqual(zero_repeat.returncode, 2)
+            self.assertIn("--repeat must be at least 1", zero_repeat.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

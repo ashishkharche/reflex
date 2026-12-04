@@ -68,7 +68,7 @@ class InventoryDetailViewModel(product: Product, private val service: InventoryS
             is Message.ViewAction -> when (val action = message.action) {
                 is Action.SetQuantity -> {
                     state = if (action.quantity !in 0L..999999L)
-                        state.copy(error = "Quantity must be between 0 and 999999.")
+                        state.copy(saved = false, error = "Quantity must be between 0 and 999999.")
                     else state.copy(product = state.product.copy(quantity = action.quantity), saved = false, error = null)
                 }
                 Action.Decrement -> state = state.copy(product = state.product.copy(quantity = maxOf(0L, state.product.quantity - 1L)), saved = false, error = null)

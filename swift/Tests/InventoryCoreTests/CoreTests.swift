@@ -11,6 +11,12 @@ final class CoreTests: XCTestCase {
         vm.send(.setQuantity(-1))
         XCTAssertEqual(vm.state.product.quantity, 0)
         XCTAssertNotNil(vm.state.error)
+        vm.send(.setQuantity(5))
+        vm.send(.save)
+        XCTAssertTrue(vm.state.saved)
+        vm.send(.setQuantity(-1))
+        XCTAssertFalse(vm.state.saved)
+        XCTAssertNotNil(vm.state.error)
     }
     func testStickyNetworkGuard() {
         let guardrail = NetworkGuard()

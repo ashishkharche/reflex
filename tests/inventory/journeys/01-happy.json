@@ -70,8 +70,22 @@
   {
    "do": "SetQuantity",
    "input": {
-    "quantity": 12
+    "quantity": 13
    },
+   "expect": {
+    "ok": true,
+    "node": {
+     "state": {
+      "product": {
+       "quantity": 13
+      },
+      "saved": false
+     }
+    }
+   }
+  },
+  {
+   "do": "Decrement",
    "expect": {
     "ok": true,
     "node": {
@@ -91,6 +105,24 @@
     "node": {
      "state": {
       "saved": true
+     }
+    }
+   }
+  },
+  {
+   "do": "SetQuantity",
+   "input": {
+    "quantity": -1
+   },
+   "expect": {
+    "ok": true,
+    "node": {
+     "state": {
+      "product": {
+       "quantity": 12
+      },
+      "saved": false,
+      "error": "Quantity must be between 0 and 999999."
      }
     }
    }
@@ -162,7 +194,25 @@
       "product": {
        "quantity": 0
       },
+      "saved": false,
       "error": "Quantity must be between 0 and 999999."
+     }
+    }
+   }
+  },
+  {
+   "do": "SetQuantity",
+   "input": {
+    "quantity": 1
+   },
+   "expect": {
+    "ok": true,
+    "node": {
+     "state": {
+      "product": {
+       "quantity": 1
+      },
+      "saved": false
      }
     }
    }
@@ -178,8 +228,9 @@
     "node": {
      "state": {
       "product": {
-       "quantity": 0
+       "quantity": 1
       },
+      "saved": false,
       "error": "Quantity must be between 0 and 999999."
      }
     }

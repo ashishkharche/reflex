@@ -10,6 +10,7 @@ from pathlib import Path
 
 GUIDE = Path(__file__).resolve().parents[1] / "docs/add-to-your-app.md"
 NAMES = {"ai": "For AI assistants", "results": "What you get back", "update": "Updating Reflex"}
+ALIASES = {title: alias for alias, title in NAMES.items()}
 
 
 def sections():
@@ -26,9 +27,28 @@ def sections():
     return out
 
 
+def label(title):
+    if title in ALIASES:
+        return ALIASES[title]
+    match = re.match(r"^(\d+)\.\s", title)
+    return match.group(1) if match else title
+
+
+def format_list(all_sections):
+    rows = [(label(title), title) for title in all_sections]
+    width = max((len(key) for key, _ in rows), default=0)
+    return "\n".join(f"{key:<{width}}  {title}" for key, title in rows)
+
+
 def find(all_sections, key):
     if key in NAMES:
         return NAMES[key] if NAMES[key] in all_sections else None
+    if key in all_sections:
+        return key
+    lower = key.lower()
+    for title in all_sections:
+        if title.lower() == lower:
+            return title
     for title in all_sections:
         if re.match(rf"{re.escape(key)}\.\s", title):
             return title
@@ -37,12 +57,15 @@ def find(all_sections, key):
 
 def main(keys):
     all_sections = sections()
+    if keys in (["-h"], ["--help"]):
+        print(__doc__.strip() + "\n\nSections:\n" + format_list(all_sections))
+        return 0
     if not keys or keys == ["list"]:
-        print("\n".join(all_sections))
+        print(format_list(all_sections))
         return 0
     missing = [k for k in keys if not find(all_sections, k)]
     if missing:
-        print(f"Unknown section {', '.join(missing)}. Sections:\n" + "\n".join(all_sections), file=sys.stderr)
+        print(f"Unknown section {', '.join(missing)}. Sections:\n" + format_list(all_sections), file=sys.stderr)
         return 2
     for key in keys:
         print("\n".join(all_sections[find(all_sections, key)]).rstrip() + "\n")

@@ -164,6 +164,9 @@ public final class Session {
     /// Each reply waits for `settle`, which by default yields three times; pass one that awaits the
     /// ViewModel’s own task when its work crosses actors. Call it from the main thread. Exits 0 at EOF.
     public func serveStandardIOOnMain(settle: @escaping @MainActor () async -> Void = Session.yieldThrice) -> Never {
+        #if canImport(Darwin)
+        precondition(pthread_main_np() != 0, "ReflexKit: serveStandardIOOnMain must be called on the main thread")
+        #endif
         DispatchQueue.global().async {
             var framer = LineFramer()
             var buffer = [UInt8](repeating: 0, count: 65_536)
@@ -188,7 +191,12 @@ public final class Session {
         }
         #if canImport(Darwin)
         // dispatchMain() lets a worker thread drain the main queue, so main actor code would see
-        // Thread.isMainThread false and main thread asserts in the app would fire. The run loop keeps it here.
+        // Thread.isMainThread false and main thread asserts in the app would fire. A no-op source
+        // keeps CFRunLoopRun() parked in the kernel instead of spinning when idle.
+        var context = CFRunLoopSourceContext()
+        if let keepAlive = CFRunLoopSourceCreate(kCFAllocatorDefault, 0, &context) {
+            CFRunLoopAddSource(CFRunLoopGetCurrent(), keepAlive, .defaultMode)
+        }
         while true { CFRunLoopRun() }
         #else
         dispatchMain()

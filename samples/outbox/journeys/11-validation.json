@@ -19,6 +19,21 @@
    }
   },
   {
+   "do": "SetOnline",
+   "input": {
+    "online": true
+   },
+   "expect": {
+    "ok": true,
+    "node": {
+     "state": {
+      "online": true,
+      "items": []
+     }
+    }
+   }
+  },
+  {
    "do": "Enqueue",
    "input": {
     "key": "",
@@ -28,7 +43,23 @@
     "ok": true,
     "node": {
      "state": {
-      "error": "Key must be 1 to 64 letters, digits, dots, dashes or underscores."
+      "error": "Key must be 1 to 64 letters, digits, dots, dashes or underscores.",
+      "items": []
+     }
+    }
+   }
+  },
+  {
+   "do": "SetOnline",
+   "input": {
+    "online": true
+   },
+   "expect": {
+    "ok": true,
+    "node": {
+     "state": {
+      "online": true,
+      "items": []
      }
     }
    }
@@ -43,7 +74,23 @@
     "ok": true,
     "node": {
      "state": {
-      "error": "Key must be 1 to 64 letters, digits, dots, dashes or underscores."
+      "error": "Key must be 1 to 64 letters, digits, dots, dashes or underscores.",
+      "items": []
+     }
+    }
+   }
+  },
+  {
+   "do": "SetOnline",
+   "input": {
+    "online": true
+   },
+   "expect": {
+    "ok": true,
+    "node": {
+     "state": {
+      "online": true,
+      "items": []
      }
     }
    }
@@ -58,7 +105,8 @@
     "ok": true,
     "node": {
      "state": {
-      "error": "Key must be 1 to 64 letters, digits, dots, dashes or underscores."
+      "error": "Key must be 1 to 64 letters, digits, dots, dashes or underscores.",
+      "items": []
      }
     }
    }

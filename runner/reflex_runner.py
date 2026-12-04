@@ -955,9 +955,11 @@ def run_journey(manifest, target, journey, guard, strict):
                 record = {"step": index if len(wanted) == 1 else f"{index}.{reply + 1}", "action": label(step), "wire": wire,
                           "raw": line, "dead": dead, "resp": None, "parity": step.get("parity"), "problems": [],
                           "xfail": (step.get("xfail") or {}).get(target)}
+                parsed = False
                 if line is not None:
                     try:
                         record["resp"] = parse(line)
+                        parsed = True
                     except DuplicateKey as error:
                         record["problems"].append(f"response has duplicate key {error}")
                     except ValueError as error:
@@ -982,6 +984,8 @@ def run_journey(manifest, target, journey, guard, strict):
                         elif not same(before, after):
                             record["problems"].append("expected=unchanged " + "; ".join(diff_paths(before, after, ("before", "after"))))
                     previous = response
+                elif parsed:
+                    record["problems"].append(f"response is not an object ({kind(response)}) response={dumps(response)}")
                 records.append(record)
             index += 1
     finally:
@@ -1107,6 +1111,10 @@ def main():
                         help=f"exit 0 on PASS-UNGUARDED instead of {EXIT_UNGUARDED} (network isolation NOT exercised)")
     parser.add_argument("--evidence", help="directory for raw NDJSON transcripts")
     args = parser.parse_args()
+    if args.repeat < 1:
+        parser.error("--repeat must be at least 1")
+    if args.timings < 0:
+        parser.error("--timings must be 0 or greater")
 
     manifest = Manifest(args.manifest)
     names = list(manifest.platforms)
@@ -1117,7 +1125,13 @@ def main():
     paths = manifest.journey_paths(args.journeys)
     journeys = load_journeys(manifest, paths)
     out = lambda text: print(text, flush=True)
+    if not journeys:
+        out(f"RESULT FAIL sample={manifest.sample} no journeys matched")
+        sys.exit(2)
     for journey in journeys:
+        if not journey.get("steps"):
+            out(f"RESULT FAIL journey={journey['id']} journey error: journey has no steps")
+            sys.exit(2)
         try:
             state_keys(journey.get("stateKeys", manifest.state_keys), manifest.platforms)
         except ValueError as error:

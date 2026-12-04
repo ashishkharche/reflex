@@ -97,6 +97,7 @@ public final class InventoryDetailViewModel {
         switch message {
         case .viewAction(.setQuantity(let value)):
             guard (0...999999).contains(value) else {
+                state.saved = false
                 state.error = "Quantity must be between 0 and 999999."
                 return
             }
